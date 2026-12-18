@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="{{ asset('css/backups.css') }}">
     <link rel="stylesheet" href="{{ asset('css/file-listing.css') }}">
     <link rel="stylesheet" href="{{ asset('css/access-tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/storage-api.css') }}?v=3">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -62,7 +63,7 @@
         </a>
 
         <nav id="mainNav" class="hidden items-center gap-1 rounded-2xl bg-slate-100/80 p-1 md:flex">
-            <a href="{{ route('docs.storage-api') }}" class="text-sm font-bold text-slate-500 px-3 py-2">API guide</a>
+            <button type="button" data-view="guideView" data-guide-nav hidden class="nav-button text-sm font-bold text-slate-500">API guide</button>
             <button data-view="bucketsView" class="nav-button text-sm font-bold text-brand-700">Buckets</button>
             <button data-view="tokensView" class="nav-button text-sm font-bold text-slate-500 hover:text-slate-900">Access tokens</button>
             <button data-view="backupsView" data-backup-nav hidden class="nav-button text-sm font-bold text-slate-500 hover:text-slate-900">Backups</button>
@@ -81,7 +82,7 @@
         <div class="mobile-nav mb-5 flex gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm md:hidden">
             <button data-view="bucketsView" class="nav-button px-3 py-2 text-sm font-bold text-brand-700">Buckets</button>
             <button data-view="tokensView" class="nav-button px-3 py-2 text-sm font-bold text-slate-500">Access tokens</button>
-            <a href="{{ route('docs.storage-api') }}" class="px-3 py-2 text-sm font-bold text-slate-500">API guide</a>
+            <button type="button" data-view="guideView" data-guide-nav hidden class="nav-button px-3 py-2 text-sm font-bold text-slate-500">API guide</button>
             <button data-view="backupsView" data-backup-nav hidden class="nav-button px-3 py-2 text-sm font-bold text-slate-500">Backups</button>
         </div>
         <div id="appStatus" class="mb-4 min-h-5 text-sm"></div>
@@ -90,6 +91,11 @@
         @include('partials.bucket-listing')
 
         @include('partials.access-tokens')
+        <section id="guideView" class="view-panel hidden" aria-label="API guide">
+            <p id="guideStatus" role="status"></p>
+            <button id="retryGuide" type="button" class="token-secondary" hidden>Try again</button>
+            <div id="guideContent" class="api-guide"></div>
+        </section>
     </div>
 </main>
 <script>
@@ -99,7 +105,8 @@
     var token = sessionStorage.getItem('wips_dashboard_token') || '';
     var ssoSessionActive = @json(auth('web')->check() && session('rose_sso_authenticated') === true);
     var selectedBucket = null;
-    var requestedView = location.pathname === '/backups' ? 'backupsView' : 'bucketsView';
+    var requestedView = location.pathname === '/backups' ? 'backupsView' : (location.hash === '#guide' || location.hash.indexOf('#guide-') === 0 ? 'guideView' : 'bucketsView');
+    var guideRequest = 0;
     var loginPanel = document.getElementById('loginPanel');
     var appPanel = document.getElementById('appPanel');
     var appHeader = document.getElementById('appHeader');
@@ -142,11 +149,12 @@
 
     function showView(viewId) {
         requestedView = viewId;
-        history.replaceState(null, '', viewId === 'backupsView' ? '/backups' : '/dashboard');
+        history.replaceState(null, '', viewId === 'backupsView' ? '/backups' : (viewId === 'guideView' ? '/dashboard#guide' : '/dashboard'));
         document.querySelectorAll('.view-panel').forEach(function (panel) {
             panel.classList.toggle('hidden', panel.id !== viewId);
         });
         if (viewId === 'backupsView') loadBackups();
+        if (viewId === 'guideView') loadGuide();
         document.querySelectorAll('.nav-button').forEach(function (button) {
             var active = button.dataset.view === viewId;
             button.className = 'nav-button rounded-lg px-3 py-2 text-sm font-semibold ' + (active ? 'bg-brand-50 text-brand-700' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900');
@@ -176,9 +184,14 @@
         loadBuckets();
         loadTokens();
         if (requestedView !== 'backupsView') loadBackups(true);
+        if (requestedView !== 'guideView') loadGuide(true);
     }
 
     function showLogin() {
+        guideRequest++;
+        document.getElementById('guideContent').textContent = '';
+        document.getElementById('guideStatus').textContent = '';
+        document.querySelectorAll('[data-guide-nav]').forEach(function (button) { button.hidden = true; });
         tokenRequest++; bucketRequest++; listingRequest++;
         tokenRows = []; tokenPage = 1; bucketPage = 1; selectedBucket = null;
         tokenFormConfigured = false;
@@ -349,6 +362,7 @@
     });
 
     @include('partials.access-token-script')
+    @include('partials.guide-script')
 
     var backupBusy = false;
     async function loadBackups(silent) {
