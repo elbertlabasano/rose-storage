@@ -1,6 +1,8 @@
     var listingPage = 1;
     var listingRequest = 0;
     var searchDelay;
+    var bucketPage = 1;
+    var bucketRequest = 0;
 
     function fileIcon(symbol) {
         var icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -10,11 +12,22 @@
         return icon;
     }
 
-    async function loadBuckets() {
+    async function loadBuckets(pageNumber) {
+        bucketPage = pageNumber || bucketPage;
+        var request = ++bucketRequest;
+        var previous = document.getElementById('previousBucketPage');
+        var next = document.getElementById('nextBucketPage');
+        previous.disabled = next.disabled = true;
         try {
-            var response = await api('/buckets');
+            var response = await api('/buckets?page=' + bucketPage);
+            if (request !== bucketRequest) return;
             var page = response.data || {};
             var buckets = page.data || [];
+            if (!buckets.length && bucketPage > 1 && page.total) return loadBuckets(page.last_page);
+            document.getElementById('bucketPagination').hidden = page.last_page <= 1;
+            document.getElementById('bucketPageLabel').textContent = 'Page ' + bucketPage + ' of ' + (page.last_page || 1);
+            previous.disabled = bucketPage <= 1;
+            next.disabled = bucketPage >= page.last_page;
             document.getElementById('bucketCount').textContent = page.total || buckets.length;
             bucketList.textContent = '';
             if (!buckets.length) {
@@ -37,8 +50,13 @@
             });
             var current = buckets.find(function (bucket) { return bucket.id === selectedBucket; }) || buckets[0];
             await selectBucket(current.id, current.name);
-        } catch (error) { setStatus(appStatus, error.message, true); }
+        } catch (error) {
+            if (request === bucketRequest) { previous.disabled = bucketPage <= 1; next.disabled = false; setStatus(appStatus, error.message, true); }
+        }
     }
+
+    document.getElementById('previousBucketPage').addEventListener('click', function () { loadBuckets(bucketPage - 1); });
+    document.getElementById('nextBucketPage').addEventListener('click', function () { loadBuckets(bucketPage + 1); });
 
     async function selectBucket(id, name, page) {
         if (!id) return;

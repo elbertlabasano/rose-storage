@@ -154,4 +154,13 @@ class BackupPageTest extends TestCase
         config(['backups.admin_user_ids' => []]);
         $this->get($url)->assertForbidden();
     }
+
+    public function test_disabling_an_administrator_invalidates_existing_download_links(): void
+    {
+        $user = $this->administrator();
+        $this->upload($user);
+        $url = $this->postJson('/api/backups/prepare/zip')->assertOk()->json('url');
+        $user->forceFill(['is_active' => false])->save();
+        $this->get($url)->assertForbidden();
+    }
 }

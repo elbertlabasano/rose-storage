@@ -12,8 +12,9 @@ class BucketController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
+        $request->validate(['page' => ['sometimes', 'integer', 'min:1']]);
         return response()->json([
-            'data' => $request->user()->buckets()->withCount('objects')->latest()->paginate(50),
+            'data' => $request->user()->buckets()->withCount('objects')->latest()->orderBy('id')->paginate(50),
         ]);
     }
 
@@ -68,9 +69,7 @@ class BucketController extends Controller
                 'checksum' => $object->checksum,
                 'visibility' => $object->visibility,
                 'created_at' => $object->created_at,
-                'public_url' => $object->visibility === 'public'
-                    ? route('objects.public-download', ['object' => $object->id])
-                    : null,
+                'public_url' => $object->publicUrl($bucket),
             ]);
 
         return response()->json([

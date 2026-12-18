@@ -91,7 +91,24 @@ curl -X POST http://localhost:8000/api/buckets/{bucket_id}/objects \
   -F "visibility=public"
 ~~~
 
-The upload response includes public_url only for public objects. To issue a private URL:
+The upload response includes `public_url` only for public objects. Public images use
+`/images/{bucket-name}/{object-id}.png` (or `.jpg`, `.gif`, `.webp`, based on the
+detected image type). The bucket folder is its name, such as `product-photos`.
+Use the returned URL directly:
+
+~~~html
+<img src="https://storage.rosebakeshop.net/images/product-photos/OBJECT_UUID.png" alt="Product photo">
+~~~
+
+Images are streamed inline in one request, without authentication or redirects.
+The route verifies the bucket name, object ID, image format and public visibility.
+Bucket names can repeat across users; the object UUID identifies the correct file.
+Changing an image to private or deleting it makes its public URL return 404.
+Existing `/api/objects/{object-id}/public` links keep working, and other public
+file types continue to use that endpoint. No storage files need to be moved.
+Rebuild any route cache when deploying the new image endpoint.
+
+To issue a private URL:
 
 ~~~
 POST /api/objects/{object_id}/private-url
@@ -173,6 +190,50 @@ Content-Type: application/json
 ~~~
 
 Use the returned `token` as a bearer token from a core PHP client. Available abilities are `buckets:read`, `buckets:write`, `objects:read`, `objects:write`, `objects:delete`, and `tokens:manage`. List or revoke tokens with `GET /api/access-tokens` and `DELETE /api/access-tokens/{id}`. Never put an access token in a public URL or commit it to source control.
+
+Token expiry is fixed and does not extend when used. Set `expires_in` (seconds,
+minimum 60), or `expires_at` (an ISO-8601 date/time with a timezone), but not both.
+Omitting both uses `SANCTUM_TOKEN_DEFAULT_SECONDS` (24 hours), capped by
+`SANCTUM_TOKEN_MAX_SECONDS` (one year). Explicit null/zero lifetimes are rejected.
+The dashboard offers presets and a custom date/time, shows the precise local expiry
+and remaining lifetime, and lists active credentials separately from expired ones.
+Existing legacy tokens keep their recorded expiry; tokens without one are labeled.
+Rotate credentials by issuing a replacement, updating clients, then revoking the old token.
+
+An optional `allowed_origins` array limits a token to exact browser origins:
+
+~~~json
+{
+  "name": "Website reader",
+  "abilities": ["buckets:read", "objects:read"],
+  "expires_in": 604800,
+  "allowed_origins": ["https://app.example.com", "http://localhost:3000"]
+}
+~~~
+
+Origins include the scheme, hostname and optional port, with no path or wildcards.
+Subdomains and different ports are separate origins. Restricted tokens require a
+matching `Origin` header on every authenticated call; missing/invalid origins are
+rejected with 401. CORS preflights work without a token and authorize no data access;
+the actual request must pass authentication, origin and permission checks. Listed
+token origins are enabled for CORS automatically, without sending browser cookies.
+`CORS_ALLOWED_ORIGINS` still governs unrestricted tokens and unauthenticated APIs.
+Leave the array empty/omit it for server integrations that do not send `Origin`.
+**Origin restrictions do not authenticate a server:** non-browser clients can spoof
+that header. Protect bearer tokens and use permission scopes. Public and signed
+download URLs are separate sharing credentials and are not bound to token origins.
+
+Scoped tokens with `tokens:manage` can issue only a subset of their permissions.
+Delegated credentials inherit origin restrictions, cannot outlive their parent,
+and are revoked with it (up to eight delegation levels). Full-access browser logins
+create independent integration credentials so signing out preserves integrations.
+Disabling a local account blocks all its bearer tokens immediately. Token history
+accepts `?status=active|expired|all&page=1` and returns pagination and policy metadata.
+All token creation/history responses and object downloads use `no-store`.
+
+When deploying this update, run `php artisan migrate` to add the token origin and
+delegation columns, and rebuild any configuration, route and view caches. Previously
+cached public files may remain available until their old one-hour cache lifetime ends.
 ## Rose Account SSO
 
 The login page also supports Rose Account sign-in through Keycloak. It links
