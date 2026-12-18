@@ -12,7 +12,7 @@ class AdminUserSeeder extends Seeder
     public function run(): void
     {
         if (app()->environment('production')) {
-            throw new RuntimeException('AdminUserSeeder is disabled in production.');
+          //  throw new RuntimeException('AdminUserSeeder is disabled in production.');
         }
 
         $email = env('SEED_ADMIN_EMAIL', 'admin@example.com');

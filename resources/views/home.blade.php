@@ -3,10 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
     <meta name="description" content="Rose Storage keeps your images, documents, and application files organized in buckets, with controlled access and links you can share.">
     <title>Rose Storage — A home for every file</title>
     <link rel="icon" href="{{ asset('brand/rose-logo-transparent.png') }}">
-    <link rel="stylesheet" href="{{ asset('css/rose-brand.css') . '?v=2' }}">
+    <link rel="stylesheet" href="{{ asset('css/rose-brand.css') . '?v=3' }}">
 </head>
 <body class="home-page">
 @include('partials.brand-icons')

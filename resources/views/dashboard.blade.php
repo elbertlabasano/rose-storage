@@ -3,11 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
     <meta name="referrer" content="no-referrer">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Rose Storage — Your workspace</title>
     <link rel="icon" href="{{ asset('brand/rose-logo-transparent.png') }}">
-    <link rel="stylesheet" href="{{ asset('css/rose-brand.css') . '?v=2' }}">
+    <link rel="stylesheet" href="{{ asset('css/rose-brand.css') . '?v=3' }}">
     <link rel="stylesheet" href="{{ asset('css/backups.css') }}">
     <link rel="stylesheet" href="{{ asset('css/file-listing.css') }}">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -69,7 +70,7 @@
 
         <div class="ml-auto flex items-center gap-3">
             <div class="hidden text-right lg:block"><p class="text-xs font-bold text-slate-700">Administrator</p><p id="userEmail" class="text-[10px] text-slate-400"></p></div>
-            <span class="grid h-9 w-9 place-items-center rounded-xl bg-slate-900 text-[10px] font-extrabold text-white">AD</span>
+            <span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-[10px] font-extrabold text-brand-700">AD</span>
             <button id="logoutButton" class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50">Sign out</button>
         </div>
     </div>
@@ -418,7 +419,7 @@
             warning.className = 'rounded-lg bg-amber-50 p-3 text-xs font-medium text-amber-800';
             warning.textContent = response.warning;
             var secret = document.createElement('code');
-            secret.className = 'mt-2 block break-all rounded-lg bg-slate-950 p-3 text-xs text-emerald-300';
+            secret.className = 'mt-2 block break-all rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900';
             secret.textContent = response.token;
             output.appendChild(warning);
             output.appendChild(secret);
