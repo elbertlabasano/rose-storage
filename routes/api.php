@@ -8,7 +8,7 @@ use App\Http\Controllers\BackupController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('documentation', [\App\Http\Controllers\DocumentationController::class, 'show'])
-    ->middleware(['auth:sanctum', 'active', \App\Http\Middleware\BackupAdministrator::class])
+    ->middleware(['auth:sanctum', 'active'])
     ->name('api.documentation');
 
 Route::prefix('backups')->middleware(['auth:sanctum', 'active', \App\Http\Middleware\BackupAdministrator::class])->group(function () {

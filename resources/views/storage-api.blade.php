@@ -1,22 +1,3 @@
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Upload files and read objects with the Rose Storage API.">
-    <title>Storage API guide — Rose Storage</title>
-    <link rel="icon" href="{{ asset('brand/rose-logo-transparent.png') }}">
-    <link rel="stylesheet" href="{{ asset('css/rose-brand.css') }}?v=2">
-    <link rel="stylesheet" href="{{ asset('css/storage-api.css') }}">
-</head>
-<body class="home-page">
-@include('partials.brand-icons')
-<a class="skip-link" href="#main">Skip to content</a>
-<header class="site-header shell">
-    <a class="brand-lockup" href="{{ route('home') }}"><img src="{{ asset('brand/rose-logo-transparent.png') }}" alt="Rose Bakeshop" width="86" height="63"><span>Storage<span class="brand-caption">Developer guide</span></span></a>
-    <nav aria-label="Main navigation"><a class="button button-small" href="{{ route('dashboard') }}">Open dashboard <svg><use href="#icon-arrow"/></svg></a></nav>
-</header>
-<main id="main" class="shell api-guide">
 @php
     // Fail closed if an old cached public route still tries to render this view.
     abort_unless(request()->routeIs('api.documentation'), 404);
@@ -25,7 +6,7 @@
     <nav class="api-sections" aria-label="On this page"><a href="#guide-dashboard">Use the dashboard</a><a href="#guide-prepare">Before you start</a><a href="#guide-upload">Upload</a><a href="#guide-metadata">Read metadata</a><a href="#guide-download">Read file contents</a><a href="#guide-errors">Errors</a></nav>
     <section id="guide-dashboard"><p class="eyebrow">START IN THE DASHBOARD</p><h2>Create a bucket, upload, and share</h2>
         <ol><li>Open <strong>Buckets</strong> and create a bucket, such as <code>product-photos</code>. Names use lowercase letters, numbers, dots, or hyphens.</li><li>Select the bucket, choose a file, and select <strong>Private</strong> or <strong>Public</strong> before uploading. Private is the default.</li><li>Use the file row’s link button to copy a public URL or create a private link valid for 15 minutes. Use the download button to save the file.</li><li>For another application, copy the bucket ID and upload endpoint from the selected bucket. Create a scoped token under <strong>Access tokens</strong>, then follow the API examples below.</li></ol>
-        <p>Use the bucket and credential page controls to reach older entries. Tokens have separate <strong>Active</strong>, <strong>Expired</strong>, and <strong>All credentials</strong> filters. This guide is available only to configured administrators signed in with full access.</p>
+        <p>Use the bucket and credential page controls to reach older entries. Tokens have separate <strong>Active</strong>, <strong>Expired</strong>, and <strong>All credentials</strong> filters. This guide is available to every signed-in dashboard user.</p>
     </section>
     <section id="guide-prepare"><p class="eyebrow">01 / PREPARE</p><h2>Bring a bucket and an access token</h2>
         <ol><li>Sign in to the <a href="{{ route('dashboard') }}">dashboard</a>. Select an existing bucket and copy its <strong>Bucket ID</strong>.</li><li>Under <strong>Access tokens</strong>, create a token with <code>objects:write</code> for uploads and <code>objects:read</code> for metadata and private links. Copy the token when it is shown.</li><li>Use the origin of your storage installation as <code>BASE_URL</code>. This page is served from <code>{{ request()->getSchemeAndHttpHost() }}</code>.</li></ol>
