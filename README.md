@@ -61,6 +61,26 @@ Set APP_URL to the URL clients will use. The default local disk stores files und
 
 ## API
 
+### HTTPS behind a reverse proxy
+
+When the proxy terminates HTTPS and connects to Laravel over HTTP, it must pass
+`X-Forwarded-Proto: https` and preserve the public `Host` header. Rose Storage
+trusts the forwarded scheme only from addresses in `TRUSTED_PROXIES`; the default
+is `127.0.0.1,::1` for the local Cloudflare Tunnel origin. Keep that origin bound
+to loopback. For a separate reverse proxy, configure its exact IPs or CIDR ranges.
+Forwarded host, port and prefix headers are not trusted by this configuration.
+
+Set `APP_URL` to the public HTTPS URL, then run `php artisan config:cache` after
+deploying the proxy configuration. `APP_URL` alone does not change the scheme of
+incoming HTTP requests. Both signed-URL creation and subsequent download requests
+must pass through the trusted proxy with the correct forwarded scheme; otherwise
+the URL can be HTTP or its absolute signature can fail validation. Direct local
+HTTP development requests keep working without forwarded headers.
+
+Test the complete private upload, link issuance, and token-free HTTPS download
+when enabling an integration such as Rose Doc. Do not rewrite an already-issued
+signed URL from HTTP to HTTPS: request a fresh link after the proxy fix.
+
 All authenticated calls use Authorization: Bearer <token>.
 
 Register:
@@ -180,13 +200,15 @@ Consider antivirus/content scanning for untrusted uploads.
 Never expose Sanctum bearer tokens in browser JavaScript or URLs.
 ## Dashboard and access tokens
 
-The **API guide** is available inside the dashboard to configured administrators
-using a full-access login token. It reuses the existing `BACKUP_ADMIN_USER_IDS`
-allowlist. Its content is served by authenticated `GET /api/documentation` and
+The **API guide** is available inside the dashboard to every signed-in, active
+user. No administrator allowlist is required, and guide access does not grant
+backup-export permissions. Its content is served by authenticated `GET /api/documentation` and
 is never embedded in the public dashboard/login HTML. Guests, inactive users,
-ordinary accounts and scoped integration tokens cannot retrieve it. The old
+and expired or revoked credentials cannot retrieve it. The old
 `/docs/storage-api` address redirects to `/dashboard#guide`; the public home page
-has no guide link. Administrator responses use `Cache-Control: private, no-store`.
+has no guide link. Guide responses use `Cache-Control: private, no-store`.
+Open `/dashboard#guide` after signing in. Clear or rebuild the route cache when
+deploying this endpoint, then refresh the dashboard.
 
 Open `/dashboard` after starting the app. Sign in with an API account to browse buckets, preview public images, upload files, create buckets, and request temporary links for private objects.
 

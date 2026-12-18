@@ -9,7 +9,7 @@
         try {
             var guide = await api('/documentation');
             if (request !== guideRequest) return;
-            // This HTML is rendered by our authenticated admin-only endpoint.
+            // This HTML is rendered by our authenticated dashboard endpoint.
             content.innerHTML = guide.html;
             status.textContent = '';
             document.querySelectorAll('[data-guide-nav]').forEach(function (button) { button.hidden = false; });
@@ -18,7 +18,7 @@
             content.textContent = '';
             document.querySelectorAll('[data-guide-nav]').forEach(function (button) { button.hidden = true; });
             if (!silent) {
-                status.textContent = error.status === 403 ? 'The API guide is available to administrators signed in with full access.' : error.message;
+                status.textContent = error.message;
                 retry.hidden = error.status === 401 || error.status === 403;
             }
         }

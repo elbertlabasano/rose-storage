@@ -15,6 +15,9 @@ $app = Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Proxy addresses are loaded from cached config('trustedproxy.proxies').
+        // Only the original scheme is needed; forwarded hosts stay untrusted.
+        $middleware->trustProxies(headers: \Illuminate\Http\Request::HEADER_X_FORWARDED_PROTO);
         $middleware->replace(\Illuminate\Http\Middleware\HandleCors::class, \App\Http\Middleware\TokenCors::class);
         $middleware->alias([
             'active' => \App\Http\Middleware\EnsureActiveAccount::class,

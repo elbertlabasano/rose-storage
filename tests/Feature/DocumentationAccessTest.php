@@ -31,15 +31,15 @@ class DocumentationAccessTest extends TestCase
             ->assertDontSee('Create a bucket, upload, and share');
     }
 
-    public function test_full_access_non_administrators_and_scoped_admin_tokens_are_denied(): void
+    public function test_any_active_dashboard_user_can_read_the_guide(): void
     {
         $admin = User::factory()->create();
         $ordinary = User::factory()->create();
         config(['backups.admin_user_ids' => [$admin->id]]);
         $this->bearer($ordinary->createToken('api', ['*'])->plainTextToken)
-            ->getJson('/api/documentation')->assertForbidden()->assertJsonMissingPath('html');
+            ->getJson('/api/documentation')->assertOk();
         $this->bearer($admin->createToken('integration', ['buckets:read', 'objects:read', 'tokens:manage'])->plainTextToken)
-            ->getJson('/api/documentation')->assertForbidden()->assertJsonMissingPath('html');
+            ->getJson('/api/documentation')->assertOk();
     }
 
     public function test_a_stale_public_view_route_cannot_render_the_guide(): void
@@ -49,10 +49,10 @@ class DocumentationAccessTest extends TestCase
             ->assertDontSee('Create a bucket, upload, and share');
     }
 
-    public function test_an_admin_password_login_can_read_the_guide_without_exposing_its_token(): void
+    public function test_a_password_login_can_read_the_guide_without_exposing_its_token(): void
     {
         $admin = User::factory()->create(['password' => 'admin-test-password']);
-        config(['backups.admin_user_ids' => [$admin->id]]);
+        config(['backups.admin_user_ids' => []]);
         $token = $this->postJson('/api/auth/login', ['email' => $admin->email, 'password' => 'admin-test-password'])
             ->assertOk()->json('token');
         $response = $this->bearer($token)->getJson('/api/documentation')->assertOk()
@@ -63,20 +63,21 @@ class DocumentationAccessTest extends TestCase
         $this->assertStringContainsString('Embed a public image', $html);
         $this->assertStringContainsString('no-store', $html);
         $this->assertStringNotContainsString('<script', $html);
+        $this->assertStringNotContainsString('<!doctype', $html);
+        $this->assertStringNotContainsString('<head>', $html);
         $this->assertStringNotContainsString($token, $html);
     }
 
-    public function test_sso_browser_tokens_use_the_same_admin_policy_even_with_backups_disabled(): void
+    public function test_sso_browser_tokens_can_read_the_guide_without_admin_access(): void
     {
         $admin = User::factory()->create();
-        config(['backups.admin_user_ids' => [$admin->id], 'backups.enabled' => false]);
+        config(['backups.admin_user_ids' => [], 'backups.enabled' => false]);
         $token = $admin->createToken('rose-sso-browser', ['*'], now()->addHour())->plainTextToken;
         $this->bearer($token)->getJson('/api/documentation')->assertOk();
-        config(['backups.admin_user_ids' => []]);
-        $this->bearer($token)->getJson('/api/documentation')->assertForbidden()->assertJsonMissingPath('html');
+        $this->bearer($token)->getJson('/api/backups')->assertForbidden();
     }
 
-    public function test_expired_and_inactive_admin_credentials_cannot_retrieve_the_guide(): void
+    public function test_expired_and_inactive_credentials_cannot_retrieve_the_guide(): void
     {
         $admin = User::factory()->create();
         config(['backups.admin_user_ids' => [$admin->id]]);
@@ -85,5 +86,24 @@ class DocumentationAccessTest extends TestCase
         $token = $admin->createToken('api', ['*'], now()->addHour())->plainTextToken;
         $admin->forceFill(['is_active' => false])->save();
         $this->bearer($token)->getJson('/api/documentation')->assertUnauthorized()->assertJsonMissingPath('html');
+    }
+
+    public function test_guide_readers_do_not_gain_backup_access(): void
+    {
+        $admin = User::factory()->create();
+        config(['backups.admin_user_ids' => []]);
+        $token = $admin->createToken('api', ['*'])->plainTextToken;
+        $this->bearer($token)->getJson('/api/documentation')->assertOk();
+        $this->bearer($token)->getJson('/api/backups')->assertForbidden();
+    }
+
+    public function test_revoked_credentials_cannot_retrieve_the_guide(): void
+    {
+        $user = User::factory()->create();
+        $token = $user->createToken('api', ['*']);
+        $this->bearer($token->plainTextToken)->getJson('/api/documentation')->assertOk();
+        $token->accessToken->delete();
+        $this->bearer($token->plainTextToken)->getJson('/api/documentation')
+            ->assertUnauthorized()->assertJsonMissingPath('html');
     }
 }
