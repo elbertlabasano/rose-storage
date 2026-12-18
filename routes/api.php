@@ -7,6 +7,10 @@ use App\Http\Controllers\ObjectController;
 use App\Http\Controllers\BackupController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('documentation', [\App\Http\Controllers\DocumentationController::class, 'show'])
+    ->middleware(['auth:sanctum', 'active', \App\Http\Middleware\BackupAdministrator::class])
+    ->name('api.documentation');
+
 Route::prefix('backups')->middleware(['auth:sanctum', 'active', \App\Http\Middleware\BackupAdministrator::class])->group(function () {
     Route::get('/', [BackupController::class, 'index']);
     Route::post('/prepare/{type}', [BackupController::class, 'prepare'])->whereIn('type', ['zip', 'sql'])->middleware('throttle:2,1');

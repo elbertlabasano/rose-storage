@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="{{ asset('css/backups.css') }}">
     <link rel="stylesheet" href="{{ asset('css/file-listing.css') }}">
     <link rel="stylesheet" href="{{ asset('css/access-tokens.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/storage-api.css') }}?v=3">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -63,7 +64,7 @@
         </a>
 
         <nav id="mainNav" class="hidden items-center gap-1 rounded-2xl bg-slate-100/80 p-1 md:flex">
-            <a href="{{ route('docs.storage-api') }}" class="text-sm font-bold text-slate-500 px-3 py-2">API guide</a>
+            <button type="button" data-view="guideView" data-guide-nav hidden class="nav-button text-sm font-bold text-slate-500">API guide</button>
             <button data-view="bucketsView" class="nav-button text-sm font-bold text-brand-700">Buckets</button>
             <button data-view="tokensView" class="nav-button text-sm font-bold text-slate-500 hover:text-slate-900">Access tokens</button>
             <button data-view="backupsView" data-backup-nav hidden class="nav-button text-sm font-bold text-slate-500 hover:text-slate-900">Backups</button>
@@ -82,7 +83,7 @@
         <div class="mobile-nav mb-5 flex gap-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-sm md:hidden">
             <button data-view="bucketsView" class="nav-button px-3 py-2 text-sm font-bold text-brand-700">Buckets</button>
             <button data-view="tokensView" class="nav-button px-3 py-2 text-sm font-bold text-slate-500">Access tokens</button>
-            <a href="{{ route('docs.storage-api') }}" class="px-3 py-2 text-sm font-bold text-slate-500">API guide</a>
+            <button type="button" data-view="guideView" data-guide-nav hidden class="nav-button px-3 py-2 text-sm font-bold text-slate-500">API guide</button>
             <button data-view="backupsView" data-backup-nav hidden class="nav-button px-3 py-2 text-sm font-bold text-slate-500">Backups</button>
         </div>
         <div id="appStatus" class="mb-4 min-h-5 text-sm"></div>
@@ -91,6 +92,11 @@
         @include('partials.bucket-listing')
 
         @include('partials.access-tokens')
+        <section id="guideView" class="view-panel hidden" aria-label="API guide">
+            <p id="guideStatus" role="status"></p>
+            <button id="retryGuide" type="button" class="token-secondary" hidden>Try again</button>
+            <div id="guideContent" class="api-guide"></div>
+        </section>
     </div>
 </main>
 <script>
@@ -100,7 +106,8 @@
     var token = sessionStorage.getItem('wips_dashboard_token') || '';
     var ssoSessionActive = @json(auth('web')->check() && session('rose_sso_authenticated') === true);
     var selectedBucket = null;
-    var requestedView = location.pathname === '/backups' ? 'backupsView' : 'bucketsView';
+    var requestedView = location.pathname === '/backups' ? 'backupsView' : (location.hash === '#guide' || location.hash.indexOf('#guide-') === 0 ? 'guideView' : 'bucketsView');
+    var guideRequest = 0;
     var loginPanel = document.getElementById('loginPanel');
     var appPanel = document.getElementById('appPanel');
     var appHeader = document.getElementById('appHeader');
@@ -143,11 +150,12 @@
 
     function showView(viewId) {
         requestedView = viewId;
-        history.replaceState(null, '', viewId === 'backupsView' ? '/backups' : '/dashboard');
+        history.replaceState(null, '', viewId === 'backupsView' ? '/backups' : (viewId === 'guideView' ? '/dashboard#guide' : '/dashboard'));
         document.querySelectorAll('.view-panel').forEach(function (panel) {
             panel.classList.toggle('hidden', panel.id !== viewId);
         });
         if (viewId === 'backupsView') loadBackups();
+        if (viewId === 'guideView') loadGuide();
         document.querySelectorAll('.nav-button').forEach(function (button) {
             var active = button.dataset.view === viewId;
             button.className = 'nav-button rounded-lg px-3 py-2 text-sm font-semibold ' + (active ? 'bg-brand-50 text-brand-700' : 'text-slate-500 hover:bg-slate-100 hover:text-slate-900');
@@ -177,9 +185,14 @@
         loadBuckets();
         loadTokens();
         if (requestedView !== 'backupsView') loadBackups(true);
+        if (requestedView !== 'guideView') loadGuide(true);
     }
 
     function showLogin() {
+        guideRequest++;
+        document.getElementById('guideContent').textContent = '';
+        document.getElementById('guideStatus').textContent = '';
+        document.querySelectorAll('[data-guide-nav]').forEach(function (button) { button.hidden = true; });
         tokenRequest++; bucketRequest++; listingRequest++;
         tokenRows = []; tokenPage = 1; bucketPage = 1; selectedBucket = null;
         tokenFormConfigured = false;
@@ -344,71 +357,8 @@
         }
     });
 
-    async function loadTokens() {
-        try {
-            var response = await api('/access-tokens');
-            var list = document.getElementById('tokenList');
-            list.textContent = '';
-            var tokens = response.data || [];
-            if (!tokens.length) {
-                var empty = document.createElement('p');
-                empty.className = 'py-10 text-center text-sm text-slate-500';
-                empty.textContent = 'No access tokens yet.';
-                list.appendChild(empty);
-                return;
-            }
-            tokens.forEach(function (item) {
-                var row = document.createElement('div');
-                row.className = 'grid gap-3 py-4 md:grid-cols-[1.2fr_1.6fr_1fr_auto] md:items-center';
-                var title = document.createElement('div');
-                title.className = 'font-semibold text-slate-800';
-                title.textContent = item.name;
-                var details = document.createElement('div');
-                details.className = 'text-xs text-slate-500';
-                details.textContent = item.abilities.join(', ');
-                var expiry = document.createElement('div');
-                expiry.className = 'text-xs text-slate-500';
-                expiry.textContent = 'Expires ' + formatDate(item.expires_at);
-                var revoke = document.createElement('button');
-                revoke.className = 'w-fit rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100';
-                revoke.textContent = 'Revoke';
-                revoke.addEventListener('click', async function () {
-                    if (!confirm('Revoke this token?')) return;
-                    try { await api('/access-tokens/' + item.id, { method: 'DELETE' }); loadTokens(); }
-                    catch (error) { setStatus(appStatus, error.message, true); }
-                });
-                row.appendChild(title);
-                row.appendChild(details);
-                row.appendChild(expiry);
-                row.appendChild(revoke);
-                list.appendChild(row);
-            });
-        } catch (error) { setStatus(appStatus, error.message, true); }
-    }
-
-    document.getElementById('tokenForm').addEventListener('submit', async function (event) {
-        event.preventDefault();
-        var abilities = Array.from(document.querySelectorAll('input[name="ability"]:checked')).map(function (input) { return input.value; });
-        var output = document.getElementById('newToken');
-        try {
-            var response = await api('/access-tokens', { method: 'POST', body: JSON.stringify({
-                name: document.getElementById('tokenName').value,
-                expires_in: Number(document.getElementById('tokenExpiry').value),
-                abilities: abilities
-            })});
-            output.textContent = '';
-            var warning = document.createElement('p');
-            warning.className = 'rounded-lg bg-amber-50 p-3 text-xs font-medium text-amber-800';
-            warning.textContent = response.warning;
-            var secret = document.createElement('code');
-            secret.className = 'mt-2 block break-all rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900';
-            secret.textContent = response.token;
-            output.appendChild(warning);
-            output.appendChild(secret);
-            loadTokens();
-        } catch (error) { setStatus(appStatus, error.message, true); }
-    });
     @include('partials.access-token-script')
+    @include('partials.guide-script')
 
     var backupBusy = false;
     async function loadBackups(silent) {

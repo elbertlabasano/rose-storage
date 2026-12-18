@@ -173,6 +173,14 @@ Consider antivirus/content scanning for untrusted uploads.
 Never expose Sanctum bearer tokens in browser JavaScript or URLs.
 ## Dashboard and access tokens
 
+The **API guide** is available inside the dashboard to configured administrators
+using a full-access login token. It reuses the existing `BACKUP_ADMIN_USER_IDS`
+allowlist. Its content is served by authenticated `GET /api/documentation` and
+is never embedded in the public dashboard/login HTML. Guests, inactive users,
+ordinary accounts and scoped integration tokens cannot retrieve it. The old
+`/docs/storage-api` address redirects to `/dashboard#guide`; the public home page
+has no guide link. Administrator responses use `Cache-Control: private, no-store`.
+
 Open `/dashboard` after starting the app. Sign in with an API account to browse buckets, preview public images, upload files, create buckets, and request temporary links for private objects.
 
 The dashboard also creates scoped Sanctum access tokens. A token is displayed only once. Give a client only the permissions it needs:
