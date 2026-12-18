@@ -38,6 +38,16 @@ class TokenSecurityTest extends TestCase
         $this->issue($token)->assertUnauthorized();
     }
 
+    public function test_one_creation_request_inserts_one_integration_token(): void
+    {
+        $user = User::factory()->create();
+        $login = $user->createToken('api', ['*'])->plainTextToken;
+        $response = $this->issue($login, ['name' => 'One integration'])->assertCreated();
+        $this->assertSame(1, $user->tokens()->where('name', 'One integration')->count());
+        $this->assertDatabaseCount('personal_access_tokens', 2);
+        $this->assertDatabaseHas('personal_access_tokens', ['id' => $response->json('data.id'), 'name' => 'One integration']);
+    }
+
     public function test_scoped_managers_cannot_escalate_abilities_or_expiry(): void
     {
         $user = User::factory()->create();

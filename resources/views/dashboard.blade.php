@@ -196,6 +196,11 @@
         tokenRequest++; bucketRequest++; listingRequest++;
         tokenRows = []; tokenPage = 1; bucketPage = 1; selectedBucket = null;
         tokenFormConfigured = false;
+        var creationForm = document.getElementById('tokenForm');
+        creationForm.dataset.creationSequence = String(Number(creationForm.dataset.creationSequence || 0) + 1);
+        creationForm.dataset.submitting = 'false';
+        document.getElementById('createTokenButton').disabled = true;
+        document.getElementById('createTokenButton').textContent = 'Generate token';
         document.getElementById('newToken').textContent = ''; document.getElementById('newToken').hidden = true;
         document.getElementById('tokenList').textContent = ''; bucketList.textContent = ''; objectTableBody.textContent = '';
         document.getElementById('sessionLoading').hidden = true;

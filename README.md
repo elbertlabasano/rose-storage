@@ -162,6 +162,13 @@ php artisan test
 php artisan route:list --path=api
 ~~~
 
+The token form's submit/refresh race checks use Node.js 18+ and the PHP CLI,
+without browser packages or access to a persistent database:
+
+~~~
+node --test tests/Frontend/token-form.test.cjs
+~~~
+
 
 Never commit .env.
 Keep your S3 bucket private and enable Block Public Access.
