@@ -43,7 +43,7 @@
             input.disabled = meta.available_abilities.indexOf(input.value) < 0;
             if (input.disabled) input.checked = false;
         });
-        document.getElementById('createTokenButton').disabled = tokenMaxSeconds < 60;
+        document.getElementById('createTokenButton').disabled = document.getElementById('tokenForm').dataset.submitting === 'true' || tokenMaxSeconds < 60;
         var hint = document.getElementById('tokenDelegationHint');
         hint.hidden = !meta.inherited_origins.length;
         hint.textContent = 'Inherited browser origins: ' + meta.inherited_origins.join(', ') + '. Leave the field empty to keep these restrictions.';
@@ -109,8 +109,10 @@
     document.getElementById('refreshTokens').addEventListener('click', function () { loadTokens(); });
     document.getElementById('previousTokenPage').addEventListener('click', function () { loadTokens(tokenPage - 1); });
     document.getElementById('nextTokenPage').addEventListener('click', function () { loadTokens(tokenPage + 1); });
-    document.getElementById('tokenForm').addEventListener('submit', async function (event) {
+    var tokenForm = document.getElementById('tokenForm');
+    async function createAccessToken(event) {
         event.preventDefault();
+        if (tokenForm.dataset.submitting === 'true') return;
         var status = document.getElementById('tokenFormStatus'); status.textContent = '';
         var abilities = Array.from(document.querySelectorAll('input[name="ability"]:checked:not(:disabled)')).map(function (input) { return input.value; });
         if (!abilities.length) { status.textContent = 'Select at least one permission.'; return; }
@@ -120,18 +122,33 @@
             if (!Number.isFinite(time) || time < tokenNow() + 60000 || time > tokenNow() + tokenMaxSeconds * 1000) { status.textContent = 'Choose an expiry at least one minute from now and within the permitted lifetime.'; return; }
             payload.expires_at = new Date(time).toISOString();
         } else { payload.expires_in = Number(document.getElementById('tokenExpiry').value); }
+        tokenForm.dataset.submitting = 'true';
+        var sequence = String(Number(tokenForm.dataset.creationSequence || 0) + 1);
+        tokenForm.dataset.creationSequence = sequence;
+        var submittingToken = token;
+        function currentSubmission() { return tokenForm.dataset.creationSequence === sequence && token === submittingToken; }
         var button = document.getElementById('createTokenButton'); button.disabled = true; button.textContent = 'Generating…';
         var output = document.getElementById('newToken'); output.hidden = true; output.textContent = '';
         try {
             var response = await api('/access-tokens', { method: 'POST', body: JSON.stringify(payload) });
+            if (!currentSubmission()) return;
             var warning = document.createElement('p'); warning.textContent = response.warning + ' Expires ' + tokenDate(response.data.expires_at) + '.';
             var secret = document.createElement('code'); secret.textContent = response.token;
             var hide = document.createElement('button'); hide.type = 'button'; hide.className = 'token-secondary'; hide.textContent = 'Hide secret'; hide.addEventListener('click', function () { output.textContent = ''; output.hidden = true; });
             output.appendChild(warning); output.appendChild(secret); output.appendChild(hide); output.hidden = false;
             document.getElementById('tokenStatusFilter').value = 'active'; await loadTokens(1);
-        } catch (error) { status.textContent = error.message; }
-        finally { button.disabled = tokenMaxSeconds < 60; button.textContent = 'Generate token'; }
-    });
+        } catch (error) { if (currentSubmission()) status.textContent = error.message; }
+        finally {
+            if (currentSubmission()) {
+                tokenForm.dataset.submitting = 'false';
+                button.disabled = tokenMaxSeconds < 60; button.textContent = 'Generate token';
+            }
+        }
+    }
+    if (tokenForm.dataset.submitHandlerBound !== 'true') {
+        tokenForm.dataset.submitHandlerBound = 'true';
+        tokenForm.addEventListener('submit', createAccessToken);
+    }
     updateExpiryPreview();
     setInterval(function () {
         if (!document.getElementById('tokensView').classList.contains('hidden') && token) {

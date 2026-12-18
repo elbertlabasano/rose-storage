@@ -3,12 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light">
     <meta name="description" content="Upload files and read objects with the Rose Storage API.">
     <title>Storage API guide — Rose Storage</title>
     <link rel="icon" href="{{ asset('brand/rose-logo-transparent.png') }}">
-    <link rel="stylesheet" href="{{ asset('css/rose-brand.css') }}?v=3">
-    <link rel="stylesheet" href="{{ asset('css/storage-api.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/rose-brand.css') }}?v=2">
+    <link rel="stylesheet" href="{{ asset('css/storage-api.css') }}">
 </head>
 <body class="home-page">
 @include('partials.brand-icons')

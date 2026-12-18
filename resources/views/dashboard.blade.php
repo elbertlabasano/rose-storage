@@ -3,12 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light">
     <meta name="referrer" content="no-referrer">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Rose Storage — Your workspace</title>
     <link rel="icon" href="{{ asset('brand/rose-logo-transparent.png') }}">
-    <link rel="stylesheet" href="{{ asset('css/rose-brand.css') . '?v=3' }}">
+    <link rel="stylesheet" href="{{ asset('css/rose-brand.css') . '?v=2' }}">
     <link rel="stylesheet" href="{{ asset('css/backups.css') }}">
     <link rel="stylesheet" href="{{ asset('css/file-listing.css') }}">
     <link rel="stylesheet" href="{{ asset('css/access-tokens.css') }}">
@@ -71,7 +70,7 @@
 
         <div class="ml-auto flex items-center gap-3">
             <div class="hidden text-right lg:block"><p class="text-xs font-bold text-slate-700">Administrator</p><p id="userEmail" class="text-[10px] text-slate-400"></p></div>
-            <span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-50 text-[10px] font-extrabold text-brand-700">AD</span>
+            <span class="grid h-9 w-9 place-items-center rounded-xl bg-slate-900 text-[10px] font-extrabold text-white">AD</span>
             <button id="logoutButton" class="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50">Sign out</button>
         </div>
     </div>
@@ -183,6 +182,11 @@
         tokenRequest++; bucketRequest++; listingRequest++;
         tokenRows = []; tokenPage = 1; bucketPage = 1; selectedBucket = null;
         tokenFormConfigured = false;
+        var creationForm = document.getElementById('tokenForm');
+        creationForm.dataset.creationSequence = String(Number(creationForm.dataset.creationSequence || 0) + 1);
+        creationForm.dataset.submitting = 'false';
+        document.getElementById('createTokenButton').disabled = true;
+        document.getElementById('createTokenButton').textContent = 'Generate token';
         document.getElementById('newToken').textContent = ''; document.getElementById('newToken').hidden = true;
         document.getElementById('tokenList').textContent = ''; bucketList.textContent = ''; objectTableBody.textContent = '';
         document.getElementById('sessionLoading').hidden = true;
@@ -344,70 +348,6 @@
         }
     });
 
-    async function loadTokens() {
-        try {
-            var response = await api('/access-tokens');
-            var list = document.getElementById('tokenList');
-            list.textContent = '';
-            var tokens = response.data || [];
-            if (!tokens.length) {
-                var empty = document.createElement('p');
-                empty.className = 'py-10 text-center text-sm text-slate-500';
-                empty.textContent = 'No access tokens yet.';
-                list.appendChild(empty);
-                return;
-            }
-            tokens.forEach(function (item) {
-                var row = document.createElement('div');
-                row.className = 'grid gap-3 py-4 md:grid-cols-[1.2fr_1.6fr_1fr_auto] md:items-center';
-                var title = document.createElement('div');
-                title.className = 'font-semibold text-slate-800';
-                title.textContent = item.name;
-                var details = document.createElement('div');
-                details.className = 'text-xs text-slate-500';
-                details.textContent = item.abilities.join(', ');
-                var expiry = document.createElement('div');
-                expiry.className = 'text-xs text-slate-500';
-                expiry.textContent = 'Expires ' + formatDate(item.expires_at);
-                var revoke = document.createElement('button');
-                revoke.className = 'w-fit rounded-lg bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100';
-                revoke.textContent = 'Revoke';
-                revoke.addEventListener('click', async function () {
-                    if (!confirm('Revoke this token?')) return;
-                    try { await api('/access-tokens/' + item.id, { method: 'DELETE' }); loadTokens(); }
-                    catch (error) { setStatus(appStatus, error.message, true); }
-                });
-                row.appendChild(title);
-                row.appendChild(details);
-                row.appendChild(expiry);
-                row.appendChild(revoke);
-                list.appendChild(row);
-            });
-        } catch (error) { setStatus(appStatus, error.message, true); }
-    }
-
-    document.getElementById('tokenForm').addEventListener('submit', async function (event) {
-        event.preventDefault();
-        var abilities = Array.from(document.querySelectorAll('input[name="ability"]:checked')).map(function (input) { return input.value; });
-        var output = document.getElementById('newToken');
-        try {
-            var response = await api('/access-tokens', { method: 'POST', body: JSON.stringify({
-                name: document.getElementById('tokenName').value,
-                expires_in: Number(document.getElementById('tokenExpiry').value),
-                abilities: abilities
-            })});
-            output.textContent = '';
-            var warning = document.createElement('p');
-            warning.className = 'rounded-lg bg-amber-50 p-3 text-xs font-medium text-amber-800';
-            warning.textContent = response.warning;
-            var secret = document.createElement('code');
-            secret.className = 'mt-2 block break-all rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900';
-            secret.textContent = response.token;
-            output.appendChild(warning);
-            output.appendChild(secret);
-            loadTokens();
-        } catch (error) { setStatus(appStatus, error.message, true); }
-    });
     @include('partials.access-token-script')
 
     var backupBusy = false;
