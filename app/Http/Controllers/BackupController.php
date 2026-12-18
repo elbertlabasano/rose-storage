@@ -97,7 +97,7 @@ class BackupController extends Controller
     {
         $administrator = (int) $request->query('administrator');
         abort_unless(in_array($administrator, config('backups.admin_user_ids'), true)
-            && User::whereKey($administrator)->exists(), 403);
+            && User::whereKey($administrator)->where('is_active', true)->exists(), 403);
         $export = $this->export($id);
         if ($request->ajax()) {
             // The browser saves this response via a local blob URL. Without an

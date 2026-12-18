@@ -100,10 +100,10 @@ class ObjectController extends Controller
         $this->assertOwner($request, $object);
 
         $max = config('storage.private_url_max_seconds');
-        $seconds = (int) $request->input('expires_in', 3600);
-        validator(['expires_in' => $seconds], [
-            'expires_in' => ['integer', 'min:1', 'max:'.$max],
-        ])->validate();
+        $data = $request->validate([
+            'expires_in' => ['sometimes', 'required', 'integer', 'min:1', 'max:'.$max],
+        ]);
+        $seconds = (int) ($data['expires_in'] ?? min(3600, $max));
 
         $expiresAt = now()->addSeconds($seconds);
         $url = URL::temporarySignedRoute(
@@ -125,12 +125,21 @@ class ObjectController extends Controller
         return $this->stream($object);
     }
 
+    public function publicImage(string $bucketName, StoredObject $object, string $extension): StreamedResponse
+    {
+        abort_unless($object->visibility === 'public'
+            && $object->bucket->name === $bucketName
+            && $object->publicImageExtension() === $extension, 404);
+
+        return $this->stream($object, inline: true);
+    }
+
     public function privateDownload(StoredObject $object): StreamedResponse
     {
         return $this->stream($object);
     }
 
-    private function stream(StoredObject $object): StreamedResponse
+    private function stream(StoredObject $object, bool $inline = false): StreamedResponse
     {
         $stream = Storage::disk($object->disk)->readStream($object->key);
         abort_if($stream === false, 404);
@@ -143,10 +152,8 @@ class ObjectController extends Controller
         }, 200, [
             'Content-Type' => $object->mime_type,
             'Content-Length' => (string) $object->size,
-            'Content-Disposition' => 'attachment; filename="'.$safeName.'"',
-            'Cache-Control' => $object->visibility === 'public'
-                ? 'public, max-age=3600'
-                : 'private, no-store',
+            'Content-Disposition' => ($inline ? 'inline' : 'attachment').'; filename="'.$safeName.'"',
+            'Cache-Control' => 'private, no-store, max-age=0',
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
@@ -162,9 +169,7 @@ class ObjectController extends Controller
             'checksum' => $object->checksum,
             'visibility' => $object->visibility,
             'created_at' => $object->created_at,
-            'public_url' => $object->visibility === 'public'
-                ? route('objects.public-download', ['object' => $object->id])
-                : null,
+            'public_url' => $object->publicUrl(),
         ];
     }
 

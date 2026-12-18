@@ -27,6 +27,10 @@
 TOKEN='YOUR_ACCESS_TOKEN'
 BUCKET_ID='YOUR_BUCKET_UUID'</code></pre></div>
         <aside>Keep the access token on your backend. Do not put it in public browser JavaScript, source control, or file URLs. The token can access only objects and buckets owned by its user.</aside>
+        <h3>Choose an expiry and browser access</h3>
+        <p>The dashboard offers expiry presets or a specific date and time. Expiry is fixed: using a token does not extend it. Expired credentials are shown in the <strong>Expired</strong> filter. To rotate a token, create its replacement, update your client, then revoke the old one.</p>
+        <p>For browser integrations, you may list exact allowed origins such as <code>https://app.example.com</code> or <code>http://localhost:3000</code>, one per line. Include the scheme and port; paths and wildcards are not accepted. Restricted tokens require a matching <code>Origin</code> header; leave this field empty for backend clients. Non-browser clients can spoof this header, so keep tokens private and use limited permissions. Public and signed download links are separate sharing credentials.</p>
+        <p>API token creation uses <code>POST /api/access-tokens</code> with <code>name</code>, <code>abilities</code>, optional <code>allowed_origins</code>, and either <code>expires_in</code> (seconds) or <code>expires_at</code> (ISO-8601 with timezone). Scoped token managers cannot grant permissions they lack or extend a delegated token past their own expiry. Revoking a parent also revokes its delegated tokens.</p>
     </section>
     <section id="upload"><p class="eyebrow">02 / UPLOAD</p><h2>Send a file to your bucket</h2><p><span class="api-method">POST</span> <code>/api/buckets/{bucket_id}/objects</code> · Requires <code>objects:write</code></p>
         <p>Send <code>multipart/form-data</code> with a required <code>file</code> field. The optional <code>visibility</code> field accepts <code>private</code> (the default) or <code>public</code>. Let cURL set the multipart Content-Type and boundary.</p>
@@ -58,7 +62,7 @@ curl --fail-with-body "$BASE_URL/api/objects/$OBJECT_ID" \
   -H "Authorization: Bearer $TOKEN" \
   -H 'Accept: application/json'</code></pre></div>
     </section>
-    <section id="download"><p class="eyebrow">04 / FILE CONTENTS</p><h2>Read or download the file</h2><h3>Public objects</h3><p>Upload with <code>visibility=public</code> to receive a <code>data.public_url</code>. Anyone with that URL can download the file without a token. Use the returned URL; the endpoint is <code>GET /api/objects/{object_id}/public</code>.</p>
+    <section id="download"><p class="eyebrow">04 / FILE CONTENTS</p><h2>Read or download the file</h2><h3>Public objects</h3><p>Upload with <code>visibility=public</code> to receive a <code>data.public_url</code>. Public images use <code>/images/{bucket-name}/{object_id}.png</code> (or <code>.jpg</code>, <code>.gif</code>, <code>.webp</code>, matching the image format). Use the returned URL directly in <code>&lt;img src="…"&gt;</code>. It loads in one request without a token. The bucket folder is its name, and the image must remain public. Other file types and existing public links use <code>GET /api/objects/{object_id}/public</code>.</p>
         <div class="api-code"><button type="button" class="copy-code">Copy</button><pre><code>curl --fail-with-body "$BASE_URL/api/objects/$OBJECT_ID/public" \
   --output photo.png</code></pre></div>
         <h3>Private objects</h3><p>First request a signed download URL from your backend:</p><p><span class="api-method">POST</span> <code>/api/objects/{object_id}/private-url</code> · Requires <code>objects:read</code></p>

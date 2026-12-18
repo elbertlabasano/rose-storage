@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="{{ asset('css/rose-brand.css') . '?v=3' }}">
     <link rel="stylesheet" href="{{ asset('css/backups.css') }}">
     <link rel="stylesheet" href="{{ asset('css/file-listing.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/access-tokens.css') }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -89,35 +90,7 @@
         @include('partials.backups')
         @include('partials.bucket-listing')
 
-        <section id="tokensView" class="view-panel hidden">
-            <div><div class="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[.16em] text-violet-600"><span class="h-1.5 w-1.5 rounded-full bg-violet-500"></span>Security and access</div><h1 class="mt-2 text-3xl font-extrabold tracking-[-0.04em] text-slate-950 sm:text-4xl">Access tokens</h1><p class="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Issue least-privilege credentials for apps, integrations, and automated uploads.</p></div>
-
-            <div class="mt-7 grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)]">
-                <div class="self-start rounded-2xl border border-slate-200 bg-white p-5 shadow-panel lg:sticky lg:top-28 sm:p-6">
-                    <span class="grid h-11 w-11 place-items-center rounded-2xl bg-violet-50 text-violet-600"><svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="15" r="3"/><path d="m10.5 13.5 7-7M15 6l3 3M14 10l2 2"/></svg></span>
-                    <h2 class="mt-4 text-lg font-extrabold tracking-tight text-slate-950">Create access token</h2><p class="mt-1 text-xs leading-5 text-slate-500">The secret value is displayed only once.</p>
-                    <form id="tokenForm" class="mt-6 space-y-5">
-                        <div><label for="tokenName" class="mb-2 block text-xs font-bold text-slate-700">Token name</label><input id="tokenName" placeholder="Production uploader" required maxlength="80" class="block w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm outline-none placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100"></div>
-                        <div><label for="tokenExpiry" class="mb-2 block text-xs font-bold text-slate-700">Expires in seconds</label><input id="tokenExpiry" type="number" value="86400" min="60" max="31536000" required class="block w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm outline-none focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-100"><p class="mt-1.5 text-[10px] text-slate-400">86400 seconds equals 24 hours.</p></div>
-                        <fieldset><legend class="mb-3 text-xs font-bold text-slate-700">Permissions</legend><div class="grid gap-2">
-                            <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 text-xs font-semibold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50/40"><input type="checkbox" name="ability" value="buckets:read" checked class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">Read buckets</label>
-                            <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 text-xs font-semibold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50/40"><input type="checkbox" name="ability" value="buckets:write" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">Create buckets</label>
-                            <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 text-xs font-semibold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50/40"><input type="checkbox" name="ability" value="objects:read" checked class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">Read objects</label>
-                            <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 text-xs font-semibold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50/40"><input type="checkbox" name="ability" value="objects:write" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">Upload / change visibility</label>
-                            <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 text-xs font-semibold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50/40"><input type="checkbox" name="ability" value="objects:delete" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">Delete objects</label>
-                            <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-200 p-3 text-xs font-semibold text-slate-600 transition hover:border-brand-200 hover:bg-brand-50/40"><input type="checkbox" name="ability" value="tokens:manage" class="rounded border-slate-300 text-brand-600 focus:ring-brand-500">Manage tokens</label>
-                        </div></fieldset>
-                        <button type="submit" class="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-brand-200 transition hover:-translate-y-0.5 hover:bg-brand-700"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Generate token</button>
-                    </form>
-                    <div id="newToken" class="mt-4"></div>
-                </div>
-
-                <div class="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-panel">
-                    <div class="border-b border-slate-100 px-5 py-5 sm:px-6"><h2 class="text-base font-extrabold text-slate-950">Active credentials</h2><p class="mt-1 text-xs text-slate-500">Revoke credentials that are no longer required.</p></div>
-                    <div id="tokenList" class="divide-y divide-slate-100 px-5 sm:px-6"></div>
-                </div>
-            </div>
-        </section>
+        @include('partials.access-tokens')
     </div>
 </main>
 <script>
@@ -157,7 +130,11 @@
         var body = {};
         try { body = await response.json(); } catch (e) {}
         if (!response.ok) {
-            var error = new Error(body.message || (body.errors ? Object.values(body.errors).flat().join(' ') : 'Request failed'));
+            if (response.status === 401 && token) {
+                token = ''; sessionStorage.removeItem('wips_dashboard_token'); sessionStorage.removeItem('wips_dashboard_email');
+                showLogin(); setStatus(document.getElementById('loginStatus'), 'Your session has expired or access was revoked. Sign in again.', true);
+            }
+            var error = new Error(body.errors ? Object.values(body.errors).flat().join(' ') : (body.message || 'Request failed'));
             error.status = response.status;
             throw error;
         }
@@ -203,6 +180,11 @@
     }
 
     function showLogin() {
+        tokenRequest++; bucketRequest++; listingRequest++;
+        tokenRows = []; tokenPage = 1; bucketPage = 1; selectedBucket = null;
+        tokenFormConfigured = false;
+        document.getElementById('newToken').textContent = ''; document.getElementById('newToken').hidden = true;
+        document.getElementById('tokenList').textContent = ''; bucketList.textContent = ''; objectTableBody.textContent = '';
         document.getElementById('sessionLoading').hidden = true;
         loginPanel.hidden = false;
         loginPanel.classList.remove('hidden');
@@ -331,7 +313,7 @@
             document.getElementById('objectVisibility').value = 'all';
             document.getElementById('bucketName').value = '';
             setStatus(appStatus, 'Bucket created.', false);
-            await loadBuckets();
+            await loadBuckets(1);
         } catch (error) { setStatus(appStatus, error.message, true); }
     });
 
@@ -426,6 +408,7 @@
             loadTokens();
         } catch (error) { setStatus(appStatus, error.message, true); }
     });
+    @include('partials.access-token-script')
 
     var backupBusy = false;
     async function loadBackups(silent) {

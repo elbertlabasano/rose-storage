@@ -22,6 +22,34 @@ class StoredObject extends Model
         static::creating(fn (StoredObject $object) => $object->id ??= (string) Str::uuid());
     }
 
+    public function publicImageExtension(): ?string
+    {
+        return match ($this->mime_type) {
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/gif' => 'gif',
+            'image/webp' => 'webp',
+            default => null,
+        };
+    }
+
+    public function publicUrl(?Bucket $bucket = null): ?string
+    {
+        if ($this->visibility !== 'public') {
+            return null;
+        }
+        $extension = $this->publicImageExtension();
+        if ($extension === null) {
+            return route('objects.public-download', ['object' => $this->id]);
+        }
+
+        return route('objects.public-image', [
+            'bucketName' => ($bucket ?? $this->bucket)->name,
+            'object' => $this->id,
+            'extension' => $extension,
+        ]);
+    }
+
     public function bucket()
     {
         return $this->belongsTo(Bucket::class);

@@ -4,6 +4,7 @@
         <aside class="buckets-sidebar">
             <div class="buckets-sidebar-heading"><div><h2>Your buckets</h2><p>A home for every project</p></div><span id="bucketCount">0</span></div>
             <div id="bucketList" class="thin-scrollbar" aria-label="Storage buckets"></div>
+            <div id="bucketPagination" class="bucket-page-controls" hidden><button id="previousBucketPage" type="button" disabled>Previous</button><span id="bucketPageLabel">Page 1</span><button id="nextBucketPage" type="button" disabled>Next</button></div>
             <form id="bucketForm"><label for="bucketName">NEW BUCKET</label><input id="bucketName" placeholder="e.g. product-images" pattern="[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]" required aria-describedby="bucketNameHelp"><p id="bucketNameHelp">Lowercase letters, numbers, dots or hyphens.</p><button type="submit">＋ Create bucket</button></form>
             <div class="sidebar-note"><svg aria-hidden="true"><use href="#icon-lock"/></svg><p>Your buckets are only visible to your account.</p></div>
         </aside>
