@@ -63,6 +63,9 @@ Set APP_URL to the URL clients will use. The default local disk stores files und
 
 ### HTTPS behind a reverse proxy
 
+For this Windows production server, see the [Apache vhost and Cloudflare Tunnel
+cutover instructions](docs/production-vhost.md).
+
 When the proxy terminates HTTPS and connects to Laravel over HTTP, it must pass
 `X-Forwarded-Proto: https` and preserve the public `Host` header. Rose Storage
 trusts the forwarded scheme only from addresses in `TRUSTED_PROXIES`; the default
